@@ -4,7 +4,9 @@ name: Build ZUNO APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches:
+      - main
+      - master
 
 permissions:
   contents: read
@@ -14,32 +16,51 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
-    defaults:
-      run:
-        working-directory: zuno
-
     steps:
-      - name: Checkout
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Setup Java
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Gradle
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Extract ZUNO Project
+        run: |
+          test -f ZUNO-v0.16.0-OCR.zip
+          unzip -q ZUNO-v0.16.0-OCR.zip -d .
+          test -f zuno/settings.gradle.kts
+          test -f zuno/build.gradle.kts
+          test -f zuno/app/build.gradle.kts
+          echo "ZUNO project extracted successfully!"
+
+      - name: Setup Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
 
+      - name: Install Android SDK Components
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" \
+            "platforms;android-34" \
+            "build-tools;34.0.0"
+
       - name: Verify Project
+        working-directory: zuno
         run: |
           test -f settings.gradle.kts
           test -f app/build.gradle.kts
+          echo "Project verification successful!"
 
-      - name: Build APK
-        run: gradle assembleDebug --no-daemon
+      - name: Build Debug APK
+        working-directory: zuno
+        run: |
+          gradle assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
