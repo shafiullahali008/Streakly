@@ -27,7 +27,11 @@ jobs:
           java-version: '17'
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" \
+            "platforms;android-34" \
+            "build-tools;34.0.0"
 
       - name: Extract ZUNO Project
         run: |
@@ -42,13 +46,6 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-
-      - name: Install Android SDK Components
-        run: |
-          yes | sdkmanager --licenses
-          sdkmanager "platform-tools" \
-            "platforms;android-34" \
-            "build-tools;34.0.0"
 
       - name: Verify Project
         working-directory: zuno
